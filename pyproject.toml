@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "farshban"
+version = "0.1.0"
+description = "Farshban decision-support layer over Boria + warehouse (MVP demo)"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi==0.115.6",
+  "uvicorn==0.32.1",
+  "jinja2==3.1.4",
+  "sqlmodel==0.0.22",
+  "pydantic==2.10.3",
+  "python-multipart==0.0.19",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==8.3.4", "ruff==0.8.2", "httpx==0.28.1"]
+
+[project.scripts]
+farshban = "farshban.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["farshban"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+exclude = [".opencode", "design-system", ".venv"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

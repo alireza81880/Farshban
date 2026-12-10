@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}میز فرمان{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">میز فرمان</h1>
+    <p class="page-subtitle">
+      تصمیم قول تحویل در یک نگاه: نیاز تولید، موجودی انبار، ظرفیت و موعد پیشنهادی.
+    </p>
+  </div>
+  <div class="page-actions">
+    <form class="action-form" method="post" action="/demo/seed">
+      <input type="hidden" name="role" value="{{ current_role }}">
+      <button class="btn btn-primary" type="submit">＋ سفارش فرضی (دمو)</button>
+    </form>
+    <form class="action-form" method="post" action="/demo/reset">
+      <input type="hidden" name="role" value="{{ current_role }}">
+      <button class="btn btn-ghost" type="submit">بازنشانی دمو</button>
+    </form>
+    <a class="btn btn-ghost" href="/orders/new?role={{ current_role }}">سفارش جدید</a>
+  </div>
+</header>
+
+{% if toast %}
+<div class="toast toast-{{ toast_tone }}" role="status">
+  <span>{{ toast }}</span>
+</div>
+{% endif %}
+
+<section class="card" aria-labelledby="orders-title">
+  <div class="card-head">
+    <h2 class="card-title" id="orders-title">سفارش‌ها</h2>
+    <span class="pill pill-idle">
+      {{ order_rows|length }} سفارش
+      <span class="badge-demo">نمونه نمایشی</span>
+    </span>
+  </div>
+
+  {% if order_rows %}
+  <div class="table-wrap">
+    <table class="table table-orders table-stack">
+      <thead>
+        <tr>
+          <th>شناسه</th>
+          <th>مشتری</th>
+          <th>وضعیت</th>
+          <th>موعد پیشنهادی</th>
+          <th>امکان‌پذیری</th>
+          <th><span class="sr-only">عملیات</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in order_rows %}
+        <tr>
+          <td data-label="شناسه"><bdi class="mono">{{ row.order.source_order_id }}</bdi></td>
+          <td data-label="مشتری"><bdi class="mono">{{ row.order.customer_ref_masked }}</bdi></td>
+          <td data-label="وضعیت"><span class="pill">{{ status_label(row.order.status) }}</span></td>
+          <td class="num" data-label="موعد پیشنهادی">
+            {% if row.result and row.result.promised_date %}
+              {% if row.result.is_range %}
+              <bdi class="mono">{{ row.result.promised_min }}..{{ row.result.promised_max }}</bdi>
+              {% else %}
+              <bdi class="mono">{{ row.result.promised_date }}</bdi>
+              {% endif %}
+            {% else %}
+              <span class="muted">—</span>
+            {% endif %}
+          </td>
+          <td data-label="امکان‌پذیری">
+            {% if row.result %}
+              <span class="pill pill-{{ feasibility_tone(row.result.feasibility) }}">
+                {{ feasibility_label(row.result.feasibility) }}
+              </span>
+            {% else %}
+              <span class="pill pill-err">داده ناقص</span>
+            {% endif %}
+          </td>
+          <td class="cell-action">
+            <a class="btn btn-ghost btn-sm" href="/orders/{{ row.order.id }}?role={{ current_role }}">بررسی</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <img class="empty-logo" src="{{ url_for('static', path='img/logo.png') }}" alt="" width="103" height="56" aria-hidden="true">
+    <h3 class="empty-title">هنوز سفارشی ثبت نشده است</h3>
+    <p class="empty-text">
+      با ثبت اولین سفارش نمونه، وضعیت امکان‌پذیری، موعد پیشنهادی و گلوگاه‌ها اینجا نمایش داده می‌شود.
+    </p>
+    <div class="empty-actions">
+      <a class="btn btn-primary" href="/orders/new?role={{ current_role }}">ثبت سفارش نمونه</a>
+      <span class="badge-demo">نمونه نمایشی</span>
+    </div>
+  </div>
+  {% endif %}
+</section>
+
+<section class="card roadmap" aria-labelledby="roadmap-title">
+  <div class="card-head">
+    <h2 class="card-title" id="roadmap-title">نقشهٔ راه</h2>
+    <span class="pill pill-idle">پس از MVP</span>
+  </div>
+  <p class="muted roadmap-intro">
+    این قابلیت‌ها در نسخهٔ فعلی فعال نیستند و فقط مسیر بعدی محصول را نشان می‌دهند.
+  </p>
+  <ul class="roadmap-grid">
+    <li class="roadmap-tile" title="در نقشه راه؛ پس از MVP">
+      <span class="roadmap-lock" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </span>
+      <span class="roadmap-name">کد/بارکد یکتا</span>
+      <span class="pill pill-idle">فاز ۲</span>
+      <span class="roadmap-note">در نقشه راه؛ پس از MVP</span>
+    </li>
+    <li class="roadmap-tile" title="در نقشه راه؛ پس از MVP">
+      <span class="roadmap-lock" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </span>
+      <span class="roadmap-name">QR / ردیابی آنلاین</span>
+      <span class="pill pill-idle">فاز ۲</span>
+      <span class="roadmap-note">در نقشه راه؛ پس از MVP</span>
+    </li>
+    <li class="roadmap-tile" title="در نقشه راه؛ پس از MVP">
+      <span class="roadmap-lock" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </span>
+      <span class="roadmap-name">تحلیل کیفیت</span>
+      <span class="pill pill-idle">فاز ۳</span>
+      <span class="roadmap-note">در نقشه راه؛ پس از MVP</span>
+    </li>
+  </ul>
+</section>
+
+<details>
+  <summary>این میز فرمان در گام‌های بعد چه چیزی نشان می‌دهد؟</summary>
+  <ul class="plain-list">
+    <li>وضعیت امکان‌پذیری هر سفارش: آماده، کسری مواد یا تعارض ظرفیت.</li>
+    <li>موعد پیشنهادی با علت و گلوگاه مشخص، تا پیش از تأیید انسان «پیشنهاد» است.</li>
+    <li>سناریوهای A/B/C برای تحویل کامل، مرحله‌ای یا ماشین جایگزین.</li>
+    <li>مسیر تأیید، ارجاع به بازرگانی و ثبت کامل Audit.</li>
+  </ul>
+</details>
+{% endblock %}

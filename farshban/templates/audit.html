@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Audit{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">Audit</h1>
+    <p class="page-subtitle">چه کسی، چه زمانی و چرا موعد یا وضعیت سفارش را تغییر داد.</p>
+  </div>
+  <span class="badge-demo">نمونه نمایشی</span>
+</header>
+
+<section class="card" aria-labelledby="audit-title">
+  <div class="card-head">
+    <h2 class="card-title" id="audit-title">رویدادها</h2>
+    <div class="audit-tools">
+      <span class="pill pill-idle">{{ rows|length }} رویداد</span>
+      <form class="audit-filter" method="get" action="/audit"
+            hx-get="/audit" hx-target="#main" hx-select="#main" hx-swap="outerHTML"
+            hx-push-url="true" hx-indicator="#nav-loading">
+        <input type="hidden" name="role" value="{{ current_role }}">
+        <select class="select select-sm" name="order_ref" aria-label="فیلتر سفارش">
+          <option value="">همهٔ سفارش‌ها</option>
+          {% for ref in order_options %}
+          <option value="{{ ref }}" {% if ref == filter_ref %}selected{% endif %}>{{ ref }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-ghost btn-sm" type="submit">فیلتر</button>
+      </form>
+    </div>
+  </div>
+
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="table table-stack">
+      <thead>
+        <tr>
+          <th>زمان</th>
+          <th>سفارش</th>
+          <th>نقش</th>
+          <th>اقدام</th>
+          <th>علت</th>
+          <th>جزئیات</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="num" data-label="زمان"><bdi class="mono">{{ row.time }}</bdi></td>
+          <td data-label="سفارش">
+            {% if row.order_id %}
+            <a class="mono" href="/orders/{{ row.order_id }}">{{ row.log.order_ref }}</a>
+            {% else %}
+            <bdi class="mono">{{ row.log.order_ref }}</bdi>
+            {% endif %}
+          </td>
+          <td data-label="نقش">{{ role_label(row.log.actor_role) }}</td>
+          <td data-label="اقدام"><span class="pill">{{ row.action }}</span></td>
+          <td data-label="علت">{{ row.log.reason or "—" }}</td>
+          <td data-label="جزئیات">
+            {% if row.log.data_refs %}
+            <details>
+              <summary>داده</summary>
+              <pre class="code-block">{{ row.log.data_refs }}</pre>
+            </details>
+            {% else %}
+            <span class="muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon" aria-hidden="true">▤</div>
+    <h3 class="empty-title">هنوز رویدادی ثبت نشده است</h3>
+    <p class="empty-text">
+      تأیید، ارجاع یا ثبت تأمین روی سفارش‌ها اینجا با نقش، علت و زمان ثبت می‌شود.
+    </p>
+    <div class="empty-actions">
+      <a class="btn btn-primary" href="/">بازگشت به میز فرمان</a>
+      <span class="badge-demo">نمونه نمایشی</span>
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

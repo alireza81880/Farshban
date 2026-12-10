@@ -1,0 +1,57 @@
+<fieldset class="intake-row" data-row data-index="{{ loop_index }}">
+  <legend class="sr-only">ردیف سفارش</legend>
+  <input type="hidden" name="color" value="{{ row.color }}" data-color-input>
+
+  <div class="intake-row-head">
+    <span class="intake-row-title">
+      {% if row.product %}
+      <bdi class="mono">{{ row.product.code }}</bdi>
+      <span>{{ row.product.name }}</span>
+      {% else %}
+      <span class="muted">محصول نامعتبر</span>
+      {% endif %}
+    </span>
+    <button type="button" class="icon-btn" data-remove-row title="حذف ردیف" aria-label="حذف ردیف">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+
+  {% if row.product %}
+  <div class="intake-row-grid">
+    <div class="form-row form-row-wide">
+      <span class="form-label">رنگ</span>
+      <div class="swatch-row" role="radiogroup" aria-label="رنگ محصول">
+        {% for color in row.product.colors %}
+        <label class="swatch {{ 'is-selected' if color.key == row.color else '' }}"
+               style="--swatch: {{ color.hex }}" title="{{ color.label }}">
+          <input class="sr-only" type="radio" name="color-{{ loop_index }}" value="{{ color.key }}"
+                 {% if color.key == row.color %}checked{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+          <span class="sr-only">{{ color.label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label class="form-label">
+        سایز
+        <select class="select" name="size">
+          {% for size in row.product.sizes %}
+          <option value="{{ size }}" {% if size == row.size %}selected{% endif %}>{{ size }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+
+    <div class="form-row">
+      <label class="form-label">
+        تعداد
+        <input class="input mono" name="qty" type="number" min="1" max="200" step="1"
+               inputmode="numeric" value="{{ row.qty }}" required>
+      </label>
+    </div>
+  </div>
+  <p class="intake-row-preview muted" data-row-preview></p>
+  {% endif %}
+</fieldset>

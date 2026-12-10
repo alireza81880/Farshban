@@ -1,0 +1,510 @@
+{% extends "base.html" %}
+{% from "partials/supply_card.html" import supply_card %}
+
+{% block title %}سفارش {{ order.source_order_id }}{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="crumbs"><a href="/?role={{ current_role }}">میز فرمان</a> <span aria-hidden="true">/</span> سفارش</p>
+    <h1 class="page-title">سفارش <bdi class="mono">{{ order.source_order_id }}</bdi></h1>
+    <p class="page-subtitle">
+      {% if is_simple_view %}
+      نتیجهٔ بررسی سفارش شما
+      {% else %}
+      مشتری <bdi class="mono">{{ order.customer_ref_masked }}</bdi> ·
+      وضعیت <span class="pill">{{ status_label(order.status) }}</span> ·
+      تاریخ درخواست <bdi class="mono">{{ order.requested_date or "—" }}</bdi>
+      {% endif %}
+      {% if order.current_promised_date %}
+      · موعد تأییدشده <bdi class="mono text-ok">{{ order.current_promised_date }}</bdi>
+      {% endif %}
+      <span class="badge-demo">نمونه نمایشی</span>
+    </p>
+  </div>
+  <div class="page-actions">
+    {% if not is_simple_view %}
+    <a class="btn btn-ghost btn-sm" href="{{ audit_url }}">مشاهدهٔ Audit</a>
+    <a class="btn btn-ghost btn-sm" href="/orders/new?role={{ current_role }}">＋ سفارش جدید</a>
+    {% endif %}
+  </div>
+</header>
+
+{% if toast %}
+<div class="toast toast-{{ toast_tone }}" role="status">
+  <span>{{ toast }}</span>
+  {% if undo and can_approve %}
+  <form class="toast-undo" method="post" action="/orders/{{ order.id }}/undo">
+    <input type="hidden" name="role" value="{{ current_role }}">
+    <button class="btn btn-ghost btn-sm" type="submit">بازگردانی</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if order.status == 'approved' %}
+<div class="approved-banner">
+  <span class="dot dot-ok" aria-hidden="true"></span>
+  <span>موعد تأییدشده: <bdi class="mono">{{ order.current_promised_date }}</bdi></span>
+  {% if can_approve %}
+  <form method="post" action="/orders/{{ order.id }}/undo">
+    <input type="hidden" name="role" value="{{ current_role }}">
+    <button class="btn btn-ghost btn-sm" type="submit">بازگردانی تأیید</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if is_simple_view %}
+<section class="card simple-view" aria-labelledby="simple-title">
+  <div class="card-head">
+    <h2 class="card-title" id="simple-title">تاریخ تخمینی تحویل</h2>
+    <span class="badge-demo">نمونه نمایشی</span>
+  </div>
+
+  {% if result %}
+  <div class="simple-promise">
+    <span class="metric-label">تاریخ تخمینی</span>
+    {% if result.is_range %}
+    <span class="simple-date mono">{{ result.promised_min }}..{{ result.promised_max }}</span>
+    <p class="simple-message">بازهٔ تخمینی است؛ بدترین حالت بازه برای هماهنگی نمایش داده می‌شود.</p>
+    {% else %}
+    <span class="simple-date mono">{{ result.promise_text or result.promised_date or "در انتظار تأمین" }}</span>
+    {% endif %}
+  </div>
+  <p class="simple-message">
+    این تاریخ یک پیشنهاد است، نه تعهد؛ پس از بررسی کارخانه نهایی می‌شود.
+    {% if result.feasibility == 'awaiting_supply' %}
+    بخشی از مواد اولیه هنوز تأمین نشده است.
+    {% endif %}
+  </p>
+
+  {% set split = namespace(row=None) %}
+  {% for scenario in scenarios %}
+    {% if scenario.scenario_type == 'B' and scenario.allowed %}
+      {% set split.row = scenario %}
+    {% endif %}
+  {% endfor %}
+  {% if split.row %}
+  <div class="simple-split">
+    <h3>پیشنهاد تحویل مرحله‌ای</h3>
+    <p>
+      بخشی از سفارش آماده است و می‌تواند زودتر (حدود <bdi class="mono">{{ split.row.suggested_date }}</bdi>)
+      تحویل شود و بخش دیگر پس از تأمین مواد.
+    </p>
+    <form method="post" action="/orders/{{ order.id }}/customer-action" data-loading>
+      <input type="hidden" name="role" value="{{ current_role }}">
+      <input type="hidden" name="action" value="split_agree">
+      <button class="btn btn-primary sticky-action" type="submit">توافق با تحویل مرحله‌ای</button>
+    </form>
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="empty">هنوز تاریخ تخمینی برای این سفارش محاسبه نشده است.</div>
+  {% endif %}
+
+  <form method="post" action="/orders/{{ order.id }}/customer-action" data-loading>
+    <input type="hidden" name="role" value="{{ current_role }}">
+    <input type="hidden" name="action" value="review">
+    <button class="btn btn-ghost sticky-action" type="submit">درخواست بررسی مجدد</button>
+  </form>
+</section>
+
+{% elif is_commercial_view %}
+<section class="card" aria-labelledby="commercial-promise">
+  <div class="card-head">
+    <h2 class="card-title" id="commercial-promise">خلاصهٔ موعد</h2>
+    <span class="badge-demo">نمونه نمایشی</span>
+  </div>
+  {% if result %}
+  <p class="commercial-promise-line">
+    موعد پیشنهادی:
+    <bdi class="mono">{{ result.promise_text or result.promised_date or "در انتظار تأمین" }}</bdi>
+    {% if result.is_range %}<span class="muted">(بازه)</span>{% endif %}
+  </p>
+  {% else %}
+  <div class="empty empty-sm">دادهٔ کافی برای محاسبهٔ موعد نیست.</div>
+  {% endif %}
+</section>
+
+<section class="card" aria-labelledby="needs-title">
+  <div class="card-head">
+    <h2 class="card-title" id="needs-title">چه چیزی لازم است</h2>
+    <span class="pill pill-warn">تأمین مواد</span>
+  </div>
+  {% if result and result.colors %}
+  <ul class="need-list">
+    {% for row in result.colors %}
+    {% if row.shortage_kg > 0 %}
+    <li class="need-line">
+      <span class="need-color">{{ color_label(row.color) }}</span>
+      <span class="need-values">
+        کسری <b class="mono">{{ fmt_num(row.shortage_kg) }}</b> کیلوگرم ·
+        نیاز <b class="mono">{{ fmt_num(row.required_kg) }}</b> ·
+        آزاد <b class="mono">{{ fmt_num(row.free_kg) }}</b>
+      </span>
+      <span class="need-eta">
+        {% if row.supply_eta_min and row.supply_eta_max and row.supply_eta_min != row.supply_eta_max %}
+        تأمین: <bdi class="mono">{{ row.supply_eta_min }}..{{ row.supply_eta_max }}</bdi>
+        {% else %}
+        تأمین: <bdi class="mono">{{ row.supply_eta or "اعلام نشده" }}</bdi>
+        {% endif %}
+      </span>
+    </li>
+    {% endif %}
+    {% endfor %}
+  </ul>
+  {% if not has_shortage %}
+  <div class="empty empty-sm">کسری مواد ندارد؛ نیازی به تأمین نیست.</div>
+  {% endif %}
+  {% else %}
+  <div class="empty empty-sm">دادهٔ مواد برای این سفارش کامل نیست.</div>
+  {% endif %}
+</section>
+
+{{ supply_card() }}
+
+{% else %}
+<section class="card" aria-labelledby="pipeline-title">
+  <div class="card-head">
+    <h2 class="card-title" id="pipeline-title">جریان تصمیم</h2>
+    {% if result %}
+      <span class="pill pill-{{ feasibility_tone(result.feasibility) }}">
+        {{ feasibility_label(result.feasibility) }}
+      </span>
+    {% else %}
+      <span class="pill pill-err">داده ناقص</span>
+    {% endif %}
+  </div>
+  <ol class="pipeline">
+    {% for step in pipeline %}
+    <li class="step {{ step.state }}">
+      <span class="step-dot">{{ step.num }}</span>
+      <span class="step-label">{{ step.label }}</span>
+      <span class="step-state">{{ step.note }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+{% if result %}
+<div class="grid grid-2">
+  <section class="card" aria-labelledby="feasibility-title">
+    <div class="card-head">
+      <h2 class="card-title" id="feasibility-title">وضعیت امکان‌پذیری</h2>
+      <span class="badge-demo">نمونه نمایشی</span>
+    </div>
+    <div class="metric-grid">
+      <div class="metric {{ 'is-bottleneck' if result.bottleneck == 'material' else '' }}">
+        <span class="metric-label">آمادگی مواد</span>
+        <span class="metric-value mono">{{ result.material_ready_date or "نامشخص" }}</span>
+        {% if result.bottleneck == 'material' %}<span class="pill pill-fox">گلوگاه</span>{% endif %}
+      </div>
+      <div class="metric {{ 'is-bottleneck' if result.bottleneck == 'capacity' else '' }}">
+        <span class="metric-label">ظرفیت آزاد ماشین</span>
+        <span class="metric-value mono">{{ result.machine_free_date }}</span>
+        {% if result.bottleneck == 'capacity' %}<span class="pill pill-fox">گلوگاه</span>{% endif %}
+      </div>
+      <div class="metric metric-wide">
+        <span class="metric-label">موعد پیشنهادی</span>
+        {% if result.is_range %}
+        <span class="lab-range-pill" title="{{ result.promise_text }}">
+          <bdi>{{ result.promised_min }}</bdi><span class="sep">..</span><bdi>{{ result.promised_max }}</bdi>
+        </span>
+        {% else %}
+        <span class="metric-value metric-promise mono">{{ result.promised_date or "در انتظار تأمین" }}</span>
+        {% endif %}
+        <span class="promise-note">پیشنهاد است، نه تعهد؛ تا تأیید انسان نهایی نمی‌شود.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="reasons-title">
+    <div class="card-head">
+      <h2 class="card-title" id="reasons-title">علت و گلوگاه</h2>
+      <span class="pill pill-fox">{{ bottleneck_label(result.bottleneck) }}</span>
+    </div>
+    <ul class="reason-list">
+      {% for reason in result.reasons %}
+      <li>{{ reason }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% else %}
+<section class="card">
+  <div class="error" role="alert">
+    <span class="dot dot-err" aria-hidden="true"></span>
+    <span>
+      محاسبهٔ موعد ممکن نیست: دادهٔ نیاز تولید یا ظرفیت ماشین برای این سفارش کامل نیست.
+      ابتدا از پنل همگام‌سازی داده را دوباره بخوانید.
+    </span>
+  </div>
+</section>
+{% endif %}
+
+<section class="card" aria-labelledby="scenarios-title">
+  <div class="card-head">
+    <h2 class="card-title" id="scenarios-title">سناریوهای تحویل</h2>
+    <span class="badge-demo">نمونه نمایشی</span>
+  </div>
+
+  {% if scenarios %}
+  <form method="post" action="/orders/{{ order.id }}/approve">
+    <input type="hidden" name="role" value="{{ current_role }}">
+    <div class="scenario-grid">
+      {% for scenario in scenarios %}
+      <article class="scenario {{ 'is-disabled' if not scenario.allowed else '' }} {{ 'is-recommended' if scenario.is_recommended else '' }}">
+        <header class="scenario-head">
+          <h3 class="scenario-title">{{ scenario.title }}</h3>
+          {% if scenario.allowed and can_approve and order.status != 'approved' %}
+          <label class="scenario-pick">
+            <input type="radio" name="scenario_type" value="{{ scenario.scenario_type }}"
+                   {% if loop.first %}checked{% endif %}>
+            <span>انتخاب</span>
+          </label>
+          {% elif scenario.allowed %}
+          <span class="pill pill-ok">مجاز</span>
+          {% else %}
+          <span class="pill pill-err">غیرمجاز</span>
+          {% endif %}
+        </header>
+
+        {% if show_intelligence %}
+        <div class="scenario-badges">
+          {% if scenario.is_recommended %}<span class="pill pill-fox">پیشنهاد سیستم</span>{% endif %}
+          {% if scenario.rank %}<span class="pill pill-idle">رتبهٔ {{ scenario.rank }}</span>{% endif %}
+          {% if scenario.allowed %}
+          <span class="pill risk-{{ scenario.risk_level }}">ریسک {{ risk_label(scenario.risk_level) }}</span>
+          <span class="pill pill-idle">اطمینان {{ scenario.confidence }}٪</span>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        {% if scenario.allowed %}
+        <p class="scenario-date mono">{{ scenario.suggested_date or "نامشخص" }}</p>
+        <p class="scenario-text">{{ scenario.explanation }}</p>
+        {% else %}
+        <p class="scenario-text muted">{{ scenario.reason }}</p>
+        {% endif %}
+
+        <p class="scenario-bottleneck">گلوگاه: <strong>{{ bottleneck_label(scenario.bottleneck) }}</strong></p>
+
+        {% if show_intelligence and scenario.allowed %}
+        <div class="scenario-intel">
+          <div class="intel-score">
+            <span>امتیاز <b class="mono">{{ scenario.score }}</b></span>
+            <progress class="intel-progress" value="{{ scenario.confidence }}" max="100">{{ scenario.confidence }}٪</progress>
+          </div>
+          <details open>
+            <summary>چرا این پیشنهاد؟</summary>
+            <ul class="plain-list">
+              {% for item in scenario.why %}<li>{{ item }}</li>{% endfor %}
+            </ul>
+          </details>
+          <details>
+            <summary>عوامل ریسک</summary>
+            <ul class="plain-list">
+              {% for item in scenario.risk_factors %}<li>{{ item }}</li>{% endfor %}
+            </ul>
+          </details>
+          <div class="feedback-row">
+            <span class="muted">این پیشنهاد کمک کرد؟</span>
+            <form method="post" action="/orders/{{ order.id }}/feedback">
+              <input type="hidden" name="role" value="{{ current_role }}">
+              <input type="hidden" name="scenario_type" value="{{ scenario.scenario_type }}">
+              <input type="hidden" name="vote" value="helpful">
+              <button class="btn btn-ghost btn-sm" type="submit">بله</button>
+            </form>
+            <form method="post" action="/orders/{{ order.id }}/feedback">
+              <input type="hidden" name="role" value="{{ current_role }}">
+              <input type="hidden" name="scenario_type" value="{{ scenario.scenario_type }}">
+              <input type="hidden" name="vote" value="not_helpful">
+              <button class="btn btn-ghost btn-sm" type="submit">نه</button>
+            </form>
+            <span class="muted mono">{{ feedback[scenario.scenario_type].helpful }} / {{ feedback[scenario.scenario_type].not_helpful }}</span>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if scenario.assumptions %}
+        <details>
+          <summary>فرضیات</summary>
+          <ul class="plain-list">
+            {% for assumption in scenario.assumptions %}
+            <li>{{ assumption }}</li>
+            {% endfor %}
+          </ul>
+        </details>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+
+    {% if can_approve and order.status != 'approved' %}
+    <div class="approve-actions">
+      <div class="form-row form-row-grow">
+        <label class="form-label" for="approve-note">یادداشت تأیید (اختیاری)</label>
+        <input class="input" id="approve-note" name="note" maxlength="200">
+      </div>
+      <button class="btn btn-primary" type="submit" {% if not has_allowed_scenario %}disabled{% endif %}>
+        {% if order.status == 'awaiting_industrial' %}تأیید نهایی{% else %}تأیید موعد انتخاب‌شده{% endif %}
+      </button>
+    </div>
+    {% elif order.status != 'approved' %}
+    <div class="locked-action" title="فقط نقش صنعتی یا مدیر می‌تواند موعد را تأیید کند">
+      <button class="btn btn-primary" type="button" disabled>تأیید موعد</button>
+      <p class="muted">فقط نقش صنعتی یا مدیر می‌تواند موعد را تأیید کند.</p>
+    </div>
+    {% endif %}
+  </form>
+  {% else %}
+  <div class="empty empty-sm">سناریویی برای این سفارش قابل محاسبه نیست.</div>
+  {% endif %}
+</section>
+
+<div class="grid grid-2">
+  <section class="card" aria-labelledby="route-title">
+    <div class="card-head">
+      <h2 class="card-title" id="route-title">ارجاع به بازرگانی</h2>
+      {% if has_shortage %}<span class="pill pill-warn">کسری مواد</span>{% endif %}
+    </div>
+    {% if has_shortage and can_route and order.status != 'approved' %}
+    <form class="stack-form" method="post" action="/orders/{{ order.id }}/route" data-loading>
+      <input type="hidden" name="role" value="{{ current_role }}">
+      <div class="form-row">
+        <label class="form-label" for="route-reason">علت ارجاع</label>
+        <textarea class="textarea" id="route-reason" name="reason" required
+                  placeholder="مثلاً: کسری نخ سرمه‌ای برای بافت کامل"></textarea>
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="route-qty">مقدار درخواستی (kg، اختیاری)</label>
+        <input class="input mono" id="route-qty" name="qty" type="number" min="0" step="0.1">
+      </div>
+      <button class="btn btn-ghost sticky-action" type="submit">ارجاع به بازرگانی</button>
+    </form>
+    {% elif not has_shortage %}
+    <p class="muted">این سفارش کسری مواد ندارد؛ ارجاع لازم نیست.</p>
+    {% elif order.status == 'approved' %}
+    <p class="muted">موعد تأیید شده است؛ برای تغییر، ابتدا تأیید را بازگردانید.</p>
+    {% else %}
+    <div class="locked-action" title="فقط نقش صنعتی یا مدیر می‌تواند سفارش را ارجاع دهد">
+      <button class="btn btn-ghost" type="button" disabled>ارجاع به بازرگانی</button>
+      <p class="muted">فقط نقش صنعتی یا مدیر می‌تواند سفارش را ارجاع دهد.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  {{ supply_card() }}
+</div>
+
+<div class="grid grid-2">
+  <section class="card" aria-labelledby="items-title">
+    <div class="card-head">
+      <h2 class="card-title" id="items-title">اقلام سفارش</h2>
+      <span class="badge-demo">نمونه نمایشی</span>
+    </div>
+    {% if items %}
+    <div class="table-wrap">
+      <table class="table table-stack">
+        <thead>
+          <tr><th>طرح</th><th>رنگ</th><th>سایز</th><th>تراکم</th><th>تعداد</th></tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+          <tr>
+            <td data-label="طرح"><bdi class="mono">{{ item.design_ref }}</bdi></td>
+            <td data-label="رنگ">{{ color_label(item.color) }}</td>
+            <td data-label="سایز"><bdi class="mono">{{ item.size }}</bdi></td>
+            <td class="num" data-label="تراکم">{{ item.density }}</td>
+            <td class="num" data-label="تعداد">{{ item.qty }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty empty-sm">قلمی ثبت نشده است.</div>
+    {% endif %}
+  </section>
+
+  <section class="card" aria-labelledby="materials-title">
+    <div class="card-head">
+      <h2 class="card-title" id="materials-title">تجزیهٔ مواد به رنگ</h2>
+      <span class="badge-demo">نمونه نمایشی</span>
+    </div>
+    {% if result and result.colors %}
+    <div class="table-wrap stock-table">
+      <table class="table table-stack">
+        <thead>
+          <tr>
+            <th>رنگ</th><th>نیاز (kg)</th><th>آزاد</th>
+            <th>ورودی رسیده</th><th>کسری</th><th>تأمین</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in result.colors %}
+          <tr>
+            <td data-label="رنگ">{{ color_label(row.color) }}</td>
+            <td class="num" data-label="نیاز (kg)">{{ fmt_num(row.required_kg) }}</td>
+            <td class="num" data-label="آزاد">{{ fmt_num(row.free_kg) }}</td>
+            <td class="num" data-label="ورودی رسیده">{{ fmt_num(row.inbound_arrived_kg) }}</td>
+            <td class="num {{ 'text-err' if row.shortage_kg > 0 else '' }}" data-label="کسری">{{ fmt_num(row.shortage_kg) }}</td>
+            <td class="num" data-label="تأمین">
+              {% if row.supply_eta_min and row.supply_eta_max and row.supply_eta_min != row.supply_eta_max %}
+              <bdi>{{ row.supply_eta_min }}..{{ row.supply_eta_max }}</bdi>
+              {% else %}
+              {{ row.supply_eta or "—" }}
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <ul class="stock-lines" aria-label="نیاز و موجودی هر رنگ">
+      {% for row in result.colors %}
+      <li class="stock-line">
+        <span class="stock-color">{{ color_label(row.color) }}</span>
+        <span class="stock-values">
+          کسری <b class="mono">{{ fmt_num(row.shortage_kg) }}</b>
+          · آزاد <b class="mono">{{ fmt_num(row.free_kg) }}</b>
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty empty-sm">محاسبهٔ مواد در دسترس نیست.</div>
+    {% endif %}
+  </section>
+</div>
+
+<details>
+  <summary>فرضیات این محاسبه (نمونه نمایشی)</summary>
+  <ul class="plain-list">
+    <li>امروز دمو: <bdi class="mono">{{ demo_today }}</bdi>؛ تاریخ‌ها ثابت‌اند تا نتیجه تکرارپذیر باشد.</li>
+    <li>ورودی انبار فقط وقتی «رسیده» حساب می‌شود که تاریخ رسیدنش تا امروز دمو باشد.</li>
+    <li>ظرفیت آزاد ماشین = امروز + سقف(بار برنامه‌ریزی‌شده ÷ ساعت روزانه).</li>
+    <li>۲ روز تکمیل، QC و بسته‌بندی به هر موعد اضافه می‌شود.</li>
+    <li>این موعد تا تأیید انسانی «پیشنهاد» است، نه تعهد.</li>
+  </ul>
+</details>
+
+{% if current_role in ('manager', 'dev') %}
+<section class="card model-info" aria-labelledby="model-info-title">
+  <div class="card-head">
+    <h2 class="card-title" id="model-info-title">اطلاعات مدل رتبه‌بندی</h2>
+    <span class="pill pill-info">دمو</span>
+  </div>
+  <p class="muted">
+    رتبه‌بندی قطعی و قابل توضیح است: موعد هر سناریو، کسری مواد، گلوگاه ظرفیت/مواد و
+    پوشش سفارش وزن می‌گیرند. هیچ مدل آماری یا دادهٔ بیرونی استفاده نمی‌شود.
+  </p>
+  <div class="page-actions">
+    <a class="btn btn-ghost btn-sm" href="{{ audit_url }}">Audit</a>
+    <a class="btn btn-ghost btn-sm" href="/settings?role={{ current_role }}">تنظیمات فرمول‌ها</a>
+  </div>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

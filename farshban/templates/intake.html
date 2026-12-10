@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}سفارش جدید{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">سفارش جدید</h1>
+    <p class="page-subtitle">
+      از کاتالوگ محصول انتخاب کن، رنگ و سایز و تعداد را بگذار و پیش‌نمایش نیاز نخ را ببین.
+    </p>
+  </div>
+  <div class="page-actions">
+    <form class="action-form" method="post" action="/demo/seed">
+      <input type="hidden" name="role" value="{{ current_role }}">
+      <button class="btn btn-primary" type="submit">＋ سفارش فرضی (دمو)</button>
+    </form>
+    <span class="badge-demo">نمونه نمایشی</span>
+  </div>
+</header>
+
+{% if errors %}
+<div class="error" role="alert">
+  <span class="dot dot-err" aria-hidden="true"></span>
+  <div>
+    <strong>ورودی کامل نیست.</strong>
+    <ul class="error-list">
+      {% for message in errors %}
+      <li>{{ message }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+
+<section class="card" aria-labelledby="pick-title">
+  <div class="card-head">
+    <h2 class="card-title" id="pick-title">۱. انتخاب محصول</h2>
+    <span class="pill pill-idle">
+      {{ products|length }} محصول
+      <span class="badge-demo">نمونه نمایشی</span>
+    </span>
+  </div>
+
+  {% if products %}
+  <div class="product-grid product-grid-compact">
+    {% for product in products %}
+    <a class="product-card product-pick {{ 'is-active' if active_product and product.id == active_product.id else '' }}"
+       href="/orders/new?product={{ product.id }}&role={{ current_role }}"
+       {% if active_product and product.id == active_product.id %}aria-current="true"{% endif %}>
+      <span class="product-media">
+        <img src="{{ product_image_url(product.image) }}" alt="{{ product.name }}"
+             width="300" height="200" loading="lazy">
+        {% if product.badge_sale or product.badge_new %}
+        <span class="product-badges">
+          {% if product.badge_sale %}<span class="badge badge-sale">فروش ویژه</span>{% endif %}
+          {% if product.badge_new %}<span class="badge badge-new">جدید</span>{% endif %}
+        </span>
+        {% endif %}
+      </span>
+      <span class="product-body">
+        <span class="product-name">{{ product.name }}</span>
+        <span class="product-meta"><bdi class="mono">{{ product.code }}</bdi></span>
+      </span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty empty-sm">
+    <p class="empty-title">هنوز محصولی در کاتالوگ نیست</p>
+    <p class="empty-text">در حالت دمو، محصولات از منبع نمونه خوانده می‌شوند.</p>
+    <span class="badge-demo">نمونه نمایشی</span>
+  </div>
+  {% endif %}
+</section>
+
+{% if active_product %}
+<form class="card intake-form" id="intake-form" method="post" action="/orders" data-loading>
+  <input type="hidden" name="product_id" value="{{ active_product.id }}">
+  <input type="hidden" name="role" value="{{ current_role }}">
+  <div class="card-head">
+    <h2 class="card-title">۲. ردیف‌های سفارش</h2>
+    <span class="pill pill-idle">
+      {{ active_product.name }}
+      <bdi class="mono">{{ active_product.code }}</bdi>
+    </span>
+  </div>
+
+  <p class="muted">
+    هر ردیف می‌تواند رنگ، سایز یا تعداد جدا داشته باشد؛ همهٔ ردیف‌ها در یک سفارش ثبت می‌شوند.
+  </p>
+
+  <div class="intake-rows" id="intake-rows">
+    {% for row in rows %}
+    {% set loop_index = loop.index %}
+    {% include "partials/intake_row.html" %}
+    {% endfor %}
+  </div>
+
+  <div class="intake-actions">
+    <button type="button" class="btn btn-ghost" id="add-row">＋ افزودن ردیف</button>
+    <span class="muted">پیش‌فرض‌ها از تنظیمات فرمول‌ها می‌آیند.</span>
+  </div>
+
+  <div class="intake-preview" aria-live="polite">
+    <div class="card-head">
+      <h3 class="card-title">پیش‌نمایش نیاز نخ</h3>
+      <span class="badge-demo">نمونه نمایشی</span>
+    </div>
+    <ul class="preview-list" id="preview-list">
+      <li class="muted">در حال محاسبه…</li>
+    </ul>
+    <p class="preview-total muted">
+      جمع بافت: <bdi class="mono" id="preview-weave">۰</bdi> ساعت ماشین ·
+      جمع نخ: <bdi class="mono" id="preview-yarn">۰</bdi> کیلوگرم
+    </p>
+  </div>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">ثبت و بررسی</button>
+    <a class="btn btn-ghost" href="/products?role={{ current_role }}">بازگشت به کاتالوگ</a>
+  </div>
+</form>
+
+<template id="intake-row-template">
+  {% set row = {"product": active_product, "color": active_product.colors[0].key if active_product.colors else "", "size": active_product.sizes[0] if active_product.sizes else "", "qty": 20} %}
+  {% set loop_index = "__INDEX__" %}
+  {% include "partials/intake_row.html" %}
+</template>
+
+<script type="application/json" id="intake-data">{{ intake_data|tojson }}</script>
+{% endif %}
+{% endblock %}

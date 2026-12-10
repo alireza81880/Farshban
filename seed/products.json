@@ -1,0 +1,49 @@
+{
+  "source": "catalog-demo",
+  "items": [
+    {
+      "code": "12517",
+      "name": "فرش ماشینی طرح سنتی",
+      "image": "products/p1",
+      "weave": "ماشینی",
+      "shape": "مستطیل",
+      "color_count": 8,
+      "badge_sale": true,
+      "badge_new": true,
+      "density": 1200,
+      "sizes": ["6متری", "9متری", "12متری"],
+      "colors": [
+        {"key": "sabz", "label": "سبز", "hex": "#6a8f3c"},
+        {"key": "sermei", "label": "سرمه‌ای", "hex": "#1b2a6b"},
+        {"key": "ghermez", "label": "قرمز", "hex": "#c1121f"},
+        {"key": "kerm", "label": "کرم", "hex": "#c8a06a"},
+        {"key": "zereshki", "label": "زرشکی", "hex": "#6b0f1a"},
+        {"key": "firoozeh", "label": "فیروزه‌ای", "hex": "#2a9d8f"},
+        {"key": "talayi", "label": "طلایی", "hex": "#c9a227"},
+        {"key": "meshki", "label": "مشکی", "hex": "#111111"}
+      ]
+    },
+    {
+      "code": "12518",
+      "name": "فرش ماشینی طرح کلاسیک",
+      "image": "products/p2",
+      "weave": "ماشینی",
+      "shape": "مستطیل",
+      "color_count": 8,
+      "badge_sale": false,
+      "badge_new": true,
+      "density": 1500,
+      "sizes": ["6متری", "9متری", "12متری"],
+      "colors": [
+        {"key": "sabz", "label": "سبز", "hex": "#6a8f3c"},
+        {"key": "sermei", "label": "سرمه‌ای", "hex": "#1b2a6b"},
+        {"key": "ghermez", "label": "قرمز", "hex": "#c1121f"},
+        {"key": "kerm", "label": "کرم", "hex": "#c8a06a"},
+        {"key": "zereshki", "label": "زرشکی", "hex": "#6b0f1a"},
+        {"key": "firoozeh", "label": "فیروزه‌ای", "hex": "#2a9d8f"},
+        {"key": "talayi", "label": "طلایی", "hex": "#c9a227"},
+        {"key": "meshki", "label": "مشکی", "hex": "#111111"}
+      ]
+    }
+  ]
+}

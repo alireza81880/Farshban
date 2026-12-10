@@ -1,0 +1,10 @@
+{
+  "source_order_id": "ORD-1405-012",
+  "customer_ref_masked": "CUST-***",
+  "status": "registered",
+  "requested_date": "1405-09-20",
+  "items": [
+    {"design_ref": "REF-DEMO-X", "color": "sermei", "size": "12m", "density": 1200, "qty": 20},
+    {"design_ref": "REF-DEMO-X", "color": "cream", "size": "12m", "density": 1200, "qty": 20}
+  ]
+}

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}آزمایشگاه سناریو{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="crumbs"><a href="/?role={{ current_role }}">میز فرمان</a> <span aria-hidden="true">/</span> آزمایشگاه</p>
+    <h1 class="page-title">آزمایشگاه سناریو</h1>
+    <p class="page-subtitle">
+      موجودی، فرمول نخ و ظرفیت را تغییر بده، برگهٔ محاسبه را شفاف ببین و سناریوی A/B/C را
+      پیش از تأیید انسانی بسنج. همهٔ اعداد <span class="badge-demo">نمونه نمایشی</span> هستند.
+    </p>
+  </div>
+  <div class="page-actions">
+    {% if order %}
+    <a class="btn btn-ghost btn-sm" href="/orders/{{ order.id }}?role={{ current_role }}">جزئیات سفارش</a>
+    <a class="btn btn-ghost btn-sm" href="{{ audit_url }}">Audit</a>
+    {% endif %}
+    {% if order and mode == 'test' %}
+    <a class="btn btn-ghost btn-sm" href="/lab?order_id={{ order.id }}&step={{ step }}&role={{ current_role }}">حالت گام‌به‌گام</a>
+    {% elif order %}
+    <a class="btn btn-ghost btn-sm" href="/lab?order_id={{ order.id }}&step=1&role={{ current_role }}&mode=test">حالت تست مرحله‌ای</a>
+    {% endif %}
+  </div>
+</header>
+
+{% if toast %}
+<div class="toast toast-{{ tone }}" role="status">
+  <span>{{ toast }}</span>
+</div>
+{% endif %}
+
+{% if order is none %}
+<section class="card">
+  <div class="empty">
+    <img class="empty-logo" src="{{ url_for('static', path='img/logo.png') }}" alt="" width="103" height="56" aria-hidden="true">
+    <p class="empty-title">هنوز سفارشی برای آزمایش نیست</p>
+    <p class="empty-text">ابتدا یک سفارش ثبت کنید تا موجودی، فرمول نخ و ظرفیت را در آزمایشگاه بسنجیم.</p>
+    <div class="empty-actions">
+      <a class="btn btn-primary" href="/orders/new?role={{ current_role }}">＋ سفارش جدید</a>
+    </div>
+  </div>
+</section>
+{% else %}
+
+<section class="card" aria-labelledby="lab-order-title">
+  <div class="card-head">
+    <h2 class="card-title" id="lab-order-title">سفارش آزمایش</h2>
+    <span class="pill pill-{{ feasibility_tone(result.feasibility) if result else 'err' }}">
+      {% if result %}{{ feasibility_label(result.feasibility) }}{% else %}داده ناقص{% endif %}
+    </span>
+  </div>
+  <form class="audit-tools" method="get" action="/lab" data-loading>
+    <label class="form-label" for="lab-order">سفارش</label>
+    <select class="select select-sm" id="lab-order" name="order_id">
+      {% for row in order_options %}
+      <option value="{{ row.id }}" {% if row.id == order.id %}selected{% endif %}>
+        {{ row.source_order_id }} — {{ status_label(row.status) }}
+      </option>
+      {% endfor %}
+    </select>
+    <input type="hidden" name="role" value="{{ current_role }}">
+    <input type="hidden" name="step" value="{{ step }}">
+    {% if mode == 'test' %}<input type="hidden" name="mode" value="test">{% endif %}
+    <button class="btn btn-ghost btn-sm" type="submit">تغییر سفارش</button>
+    <span class="muted">امروز دمو: <bdi class="mono">{{ demo_today }}</bdi></span>
+  </form>
+</section>
+
+<ol class="wizard" aria-label="مراحل آزمایشگاه">
+  {% for item in wizard %}
+  <li>
+    <a class="step {{ 'is-current' if item.is_current else '' }} {{ 'is-done' if item.is_done else '' }}"
+       href="{{ item.href }}" {% if item.is_current %}aria-current="step"{% endif %}>
+      <span class="step-num">{{ item.num }}</span>
+      <span>{{ item.title }}</span>
+    </a>
+  </li>
+  {% endfor %}
+</ol>
+
+<div id="lab-stage" class="lab-stage" aria-live="polite">
+  {% include "partials/lab_stage.html" %}
+</div>
+{% endif %}
+{% endblock %}

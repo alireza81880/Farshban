@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">{{ title }}</h1>
+    <p class="page-subtitle">درخواست قابل انجام نبود؛ داده یا مسیر را بررسی کنید.</p>
+  </div>
+  <span class="badge-demo">نمونه نمایشی</span>
+</header>
+
+<section class="card">
+  <div class="error" role="alert">
+    <span class="dot dot-err" aria-hidden="true"></span>
+    <div>
+      <p>{{ message }}</p>
+      <p class="muted">اگر داده به‌روز نیست، از پنل همگام‌سازی دوباره بخوانید.</p>
+    </div>
+  </div>
+  <div class="empty-actions empty-actions-start">
+    <a class="btn btn-primary" href="/">بازگشت به میز فرمان</a>
+    <a class="btn btn-ghost" href="/orders/new">سفارش جدید</a>
+  </div>
+</section>
+{% endblock %}

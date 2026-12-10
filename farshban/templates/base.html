@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07060c">
+  <title>{% block title %}میز فرمان{% endblock %} · {{ app_name }}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', path='img/logo.png') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', path='img/logo.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/foxhole.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body data-phase="{{ phase|default('idle') }}" data-motion="auto">
+  <div class="bg" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="dots"></span>
+    <span class="noise"></span>
+  </div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <a class="brand" href="/" aria-label="فرش‌بان تصمیم‌یار — میز فرمان">
+          <span class="brand-mark" aria-hidden="true">
+            <img src="{{ url_for('static', path='img/logo.png') }}" alt="" width="59" height="32">
+          </span>
+          <span class="brand-name">فرش‌بان</span>
+          <span class="brand-sub">تصمیم‌یار</span>
+        </a>
+        <span class="badge-demo" title="همهٔ داده‌ها و اعداد این نسخه نمونه‌اند">نمونه نمایشی</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" data-nav-toggle>
+          <span class="nav-toggle-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>منو</span>
+        </button>
+        <form class="role-switch" method="get" action="{{ request.url.path }}" aria-label="تغییر نقش نمایشی">
+          <label class="role-switch-label" for="role">نقش</label>
+          <select class="select select-sm" id="role" name="role" onchange="this.form.submit()">
+            {% for key, label in roles.items() %}
+            <option value="{{ key }}" {% if key == current_role %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button class="btn btn-ghost btn-sm" type="submit">اعمال</button>
+        </form>
+
+        <div class="sync-chip" aria-live="polite">
+          <span class="dot {{ 'dot-ok' if sync_latest else 'dot-idle' }}" aria-hidden="true"></span>
+          <span class="sync-chip-label">همگام‌سازی:</span>
+          <strong>{{ sync_latest or "در انتظار منبع" }}</strong>
+        </div>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <div class="nav-backdrop" data-nav-backdrop hidden></div>
+      <aside class="sidebar" aria-label="ناوبری اصلی">
+        <nav class="nav" id="primary-nav" hx-boost="true" hx-target="#main" hx-select="#main"
+             hx-swap="outerHTML" hx-indicator="#nav-loading">
+          <span id="nav-loading" class="nav-loading htmx-indicator" role="status" aria-live="polite">
+            <span class="spinner" aria-hidden="true"></span> در حال بارگذاری صفحه…
+          </span>
+          <a class="nav-item {{ 'is-active' if request.url.path == '/' else '' }}" href="/?role={{ current_role }}"
+             {% if request.url.path == '/' %}aria-current="page"{% endif %}>
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+            </span>
+            <span>میز فرمان</span>
+          </a>
+          <a class="nav-item {{ 'is-active' if request.url.path == '/orders/new' else '' }}" href="/orders/new?role={{ current_role }}">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            </span>
+            <span>سفارش جدید</span>
+          </a>
+          <a class="nav-item {{ 'is-active' if request.url.path.startswith('/lab') else '' }}" href="/lab?role={{ current_role }}"
+             {% if request.url.path.startswith('/lab') %}aria-current="page"{% endif %}>
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 8a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-8V3"/><path d="M7.5 14h9"/></svg>
+            </span>
+            <span>آزمایشگاه سناریو</span>
+          </a>
+          <a class="nav-item" href="#sync-panel" hx-boost="false">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg>
+            </span>
+            <span>همگام‌سازی</span>
+          </a>
+          <a class="nav-item {{ 'is-active' if request.url.path == '/audit' else '' }}" href="/audit?role={{ current_role }}"
+             {% if request.url.path == '/audit' %}aria-current="page"{% endif %}>
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/></svg>
+            </span>
+            <span>Audit</span>
+          </a>
+          <span class="nav-item is-disabled" aria-disabled="true" title="در نقشه راه؛ پس از MVP">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            </span>
+            <span>کد/بارکد یکتا</span>
+            <span class="nav-soon">فاز ۲</span>
+          </span>
+          <span class="nav-item is-disabled" aria-disabled="true" title="در نقشه راه؛ پس از MVP">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            </span>
+            <span>QR / ردیابی آنلاین</span>
+            <span class="nav-soon">فاز ۲</span>
+          </span>
+          <span class="nav-item is-disabled" aria-disabled="true" title="در نقشه راه؛ پس از MVP">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            </span>
+            <span>تحلیل کیفیت</span>
+            <span class="nav-soon">فاز ۳</span>
+          </span>
+          {% if can_settings %}
+          <a class="nav-item {{ 'is-active' if request.url.path == '/settings' else '' }}" href="/settings?role={{ current_role }}"
+             {% if request.url.path == '/settings' %}aria-current="page"{% endif %}>
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+            </span>
+            <span>تنظیمات</span>
+          </a>
+          {% endif %}
+        </nav>
+
+        <div class="sidebar-note card">
+          <p><strong>حالت دمو</strong></p>
+          <p class="muted">اتصال واقعی به بوریا یا انبار در این نسخه غیرفعال است.</p>
+        </div>
+
+        {% include "partials/sync.html" %}
+      </aside>
+
+      <main class="main" id="main">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+
+    <footer class="statusbar" aria-label="نوار وضعیت">
+      <span class="statusbar-item">
+        <span class="dot {% if demo_mode %}dot-warn{% else %}dot-ok{% endif %}" aria-hidden="true"></span>
+        حالت: <strong>{% if demo_mode %}دمو{% else %}زنده{% endif %}</strong>
+      </span>
+      <span class="statusbar-item">منبع: <strong>دمو (نمونه نمایشی)</strong></span>
+      <span class="statusbar-item">آخرین همگام‌سازی: <strong>{{ sync_latest or "هنوز انجام نشده" }}</strong></span>
+      <span class="statusbar-spacer"></span>
+      <span class="statusbar-item muted">امروز دمو: <bdi class="mono">{{ demo_today }}</bdi></span>
+      <span class="statusbar-item muted">نسخهٔ <bdi class="mono">{{ version }}</bdi></span>
+    </footer>
+  </div>
+  <script src="{{ url_for('static', path='vendor/htmx.min.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/app.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

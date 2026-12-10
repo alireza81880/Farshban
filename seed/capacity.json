@@ -1,0 +1,11 @@
+{
+  "machine_ref": "M03",
+  "compatible": true,
+  "shift_calendar": "2shift",
+  "planned_load_hours": 40,
+  "available_hours_per_day": 16,
+  "alt_machine_ref": "M07",
+  "alt_compatible": true,
+  "alt_available_hours_per_day": 8,
+  "source": "boria-demo"
+}

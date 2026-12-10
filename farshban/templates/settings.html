@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}تنظیمات فرمول‌ها{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="crumbs">
+      <a href="/?role={{ current_role }}">میز فرمان</a>
+      <span aria-hidden="true">/</span>
+      <span>تنظیمات</span>
+    </p>
+    <h1 class="page-title">تنظیمات فرمول‌ها</h1>
+    <p class="page-subtitle">
+      نرخ نخ، ساعت بافت و پارامترهای ظرفیت را ویرایش کن؛ موعدها و پیش‌نمایش نخ
+      با همین مقادیر بازمحاسبه می‌شوند.
+    </p>
+  </div>
+  <div class="page-actions">
+    <span class="pill pill-idle">نقش: {{ role_label(current_role) }}</span>
+    <span class="badge-demo">نمونه نمایشی</span>
+  </div>
+</header>
+
+{% if toast %}
+<div class="toast toast-{{ toast_tone }}" role="status">
+  <span>{{ toast }}</span>
+</div>
+{% endif %}
+
+{% if errors %}
+<div class="error" role="alert">
+  <span class="dot dot-err" aria-hidden="true"></span>
+  <div>
+    <strong>مقادیر ذخیره نشدند.</strong>
+    <ul class="error-list">
+      {% for message in errors %}
+      <li>{{ message }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+
+<form class="card settings-form" method="post" action="/settings" data-loading>
+  <input type="hidden" name="role" value="{{ current_role }}">
+
+  <section aria-labelledby="yarn-title">
+    <div class="card-head">
+      <h2 class="card-title" id="yarn-title">نرخ نخ هر تخته (کیلوگرم)</h2>
+      <span class="pill pill-idle">{{ formulas_view.yarn|length }} رنگ</span>
+    </div>
+    <div class="settings-grid">
+      {% for color, value in formulas_view.yarn.items() %}
+      <label class="form-row">
+        <span class="form-label">
+          {{ COLOR_LABELS.get(color, color) }}
+          <bdi class="mono">{{ color }}</bdi>
+        </span>
+        <input class="input mono" name="yarn_{{ color }}" type="number"
+               inputmode="decimal" min="0.1" step="0.1" value="{{ value }}" required>
+      </label>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section aria-labelledby="weave-title">
+    <div class="card-head">
+      <h2 class="card-title" id="weave-title">ساعت بافت هر تخته</h2>
+      <span class="pill pill-idle">به‌ازای محصول</span>
+    </div>
+    <div class="settings-grid">
+      {% for ref, value in formulas_view.weave.items() %}
+      <label class="form-row">
+        <span class="form-label">محصول <bdi class="mono">{{ ref }}</bdi></span>
+        <input class="input mono" name="weave_{{ ref }}" type="number"
+               inputmode="decimal" min="0.1" step="0.1" value="{{ value }}" required>
+      </label>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section aria-labelledby="capacity-title">
+    <div class="card-head">
+      <h2 class="card-title" id="capacity-title">ظرفیت و تأمین</h2>
+      <span class="pill pill-idle">پارامترهای موعد</span>
+    </div>
+    <div class="settings-grid">
+      <label class="form-row">
+        <span class="form-label">روز تکمیل و بسته‌بندی</span>
+        <input class="input mono" name="post_process_days" type="number"
+               min="0" max="30" step="1" value="{{ formulas_view.post_process_days }}" required>
+      </label>
+      <label class="form-row">
+        <span class="form-label">ساعت کارکرد روزانه</span>
+        <input class="input mono" name="available_hours_per_day" type="number"
+               min="1" max="24" step="0.5" value="{{ formulas_view.available_hours_per_day }}" required>
+      </label>
+      <label class="form-row">
+        <span class="form-label">بار برنامه‌ریزی‌شدهٔ ماشین (ساعت)</span>
+        <input class="input mono" name="planned_load_hours" type="number"
+               min="0" max="1000" step="1" value="{{ formulas_view.planned_load_hours }}" required>
+      </label>
+      <label class="form-row">
+        <span class="form-label">زمان پیش‌فرض تأمین (روز)</span>
+        <input class="input mono" name="supply_lead_days_default" type="number"
+               min="0" max="365" step="1" value="{{ formulas_view.supply_lead_days_default }}" required>
+      </label>
+      <label class="form-row">
+        <span class="form-label">ماشین جایگزین</span>
+        <input class="input mono" name="alt_machine" type="text" maxlength="20"
+               value="{{ formulas_view.alt_machine }}" required>
+      </label>
+      <label class="form-row">
+        <span class="form-label">ساعت کارکرد ماشین جایگزین</span>
+        <input class="input mono" name="alt_available_hours_per_day" type="number"
+               min="0" max="24" step="0.5" value="{{ formulas_view.alt_available_hours_per_day }}" required>
+      </label>
+    </div>
+    <label class="check-row">
+      <input type="checkbox" name="allow_split" value="on"
+             {% if formulas_view.allow_split %}checked{% endif %}>
+      <span>تقسیم سفارش بین ماشین‌ها مجاز است</span>
+    </label>
+  </section>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">ذخیره</button>
+    <a class="btn btn-ghost" href="/?role={{ current_role }}">بازگشت به میز فرمان</a>
+  </div>
+</form>
+
+<section class="card settings-reset" aria-labelledby="reset-title">
+  <div>
+    <h2 class="card-title" id="reset-title">بازگردانی به پیش‌فرض</h2>
+    <p class="muted">
+      همهٔ مقادیر به پیش‌فرض ارائه برمی‌گردند و این تغییر در Audit ثبت می‌شود.
+    </p>
+  </div>
+  <form method="post" action="/settings/reset" data-loading>
+    <input type="hidden" name="role" value="{{ current_role }}">
+    <button class="btn btn-danger" type="submit">بازگردانی به پیش‌فرض</button>
+  </form>
+</section>
+{% endblock %}

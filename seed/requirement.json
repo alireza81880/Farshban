@@ -1,0 +1,6 @@
+{
+  "order_ref": "ORD-1405-012",
+  "yarn_kg_per_piece": {"sermei": 9.0, "cream": 7.5},
+  "weave_hours_per_piece": 6.5,
+  "source": "boria-demo"
+}

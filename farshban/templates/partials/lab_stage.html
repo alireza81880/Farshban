@@ -1,0 +1,425 @@
+{% macro step_head(n) %}
+<header class="card-head">
+  <div>
+    <span class="pill pill-{{ 'fox' if n == step else 'idle' }}">مرحلهٔ {{ n }}</span>
+    <h2 class="card-title">{{ step_titles[n] }}</h2>
+  </div>
+  <span class="badge-demo">نمونه نمایشی</span>
+</header>
+{% endmacro %}
+
+{% macro hidden_base(n) %}
+<input type="hidden" name="order_id" value="{{ order.id }}">
+<input type="hidden" name="role" value="{{ current_role }}">
+<input type="hidden" name="step" value="{{ n }}">
+{% if mode == 'test' %}<input type="hidden" name="mode" value="test">{% endif %}
+{% endmacro %}
+
+{% if lab_error %}
+<div class="error" role="alert">
+  <span class="dot dot-err" aria-hidden="true"></span>
+  <span>{{ lab_error }}</span>
+</div>
+{% endif %}
+
+<div class="lab-actions">
+  <span class="muted">محاسبهٔ زنده؛ بدون جاوااسکریپت هم فرم‌ها کار می‌کنند.</span>
+  <span id="lab-loading" class="htmx-indicator loading-inline"><span class="spinner" aria-hidden="true"></span> در حال تحلیل محدودیت‌های مواد…</span>
+  <span class="spacer"></span>
+  <span class="pill pill-info">موعد پیشنهادی، نه تعهد</span>
+</div>
+
+{% for n in step_numbers %}
+<section class="card lab-step" id="step-{{ n }}" {% if mode == 'test' %}aria-labelledby="step-title-{{ n }}"{% endif %}>
+  {{ step_head(n) }}
+
+  {% if n == 1 %}
+  <p class="muted">موجودی آزاد هر رنگ را تغییر بده. ورودی انبار فقط وقتی «رسیده» حساب می‌شود که تاریخش تا امروز دمو باشد.</p>
+  <form method="post" action="/lab/compute" data-loading data-order-id="{{ order.id }}"{% if n in [1, 2, 3] %} data-debounce-compute{% endif %}
+        hx-post="/lab/compute" hx-target="#lab-stage" hx-swap="innerHTML" hx-indicator="#lab-loading">
+    {{ hidden_base(n) }}
+    {% for color in colors %}
+    {% set mat = (payload.get('materials') or {}).get(color, {}) %}
+    <div class="lab-color-row">
+      <div>
+        <p class="lab-color-head">رنگ</p>
+        <p class="step-label">{{ color_label(color) }}</p>
+        <p class="form-hint">آزاد = موجودی − رزرو − مسدود</p>
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="on-hand-{{ color }}-{{ n }}">موجودی (kg)</label>
+        <input class="input mono" id="on-hand-{{ color }}-{{ n }}" name="on_hand_{{ color }}"
+               type="number" min="0" step="0.1" value="{{ mat.get('on_hand', 0) }}">
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="reserved-{{ color }}-{{ n }}">رزرو</label>
+        <input class="input mono" id="reserved-{{ color }}-{{ n }}" name="reserved_{{ color }}"
+               type="number" min="0" step="0.1" value="{{ mat.get('reserved', 0) }}">
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="blocked-{{ color }}-{{ n }}">مسدود</label>
+        <input class="input mono" id="blocked-{{ color }}-{{ n }}" name="blocked_{{ color }}"
+               type="number" min="0" step="0.1" value="{{ mat.get('blocked', 0) }}">
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="inbound-{{ color }}-{{ n }}">ورودی</label>
+        <input class="input mono" id="inbound-{{ color }}-{{ n }}" name="inbound_{{ color }}"
+               type="number" min="0" step="0.1" value="{{ mat.get('inbound', 0) }}">
+      </div>
+      <div class="form-row lab-color-expected">
+        <label class="form-label" for="expected-{{ color }}-{{ n }}">تاریخ رسیدن ورودی (اختیاری)</label>
+        <input class="input mono" id="expected-{{ color }}-{{ n }}" name="expected_{{ color }}"
+               value="{{ mat.get('expected_arrival') or '' }}" placeholder="1405-09-25"
+               pattern="\d{4}-\d{2}-\d{2}">
+      </div>
+    </div>
+    {% endfor %}
+    <div class="lab-actions">
+      <button class="btn btn-ghost" type="submit">محاسبهٔ زنده</button>
+      <button class="btn btn-primary" type="submit" name="advance" value="{{ n + 1 }}">مرحلهٔ بعد: فرمول نخ ←</button>
+      <span class="spacer"></span>
+      <a class="btn btn-ghost btn-sm" href="/lab?order_id={{ order.id }}&step={{ n }}&role={{ current_role }}{% if mode == 'test' %}&mode=test{% endif %}">بازنشانی نمایش</a>
+    </div>
+  </form>
+
+  {% elif n == 2 %}
+  <p class="muted">فرمول نخ هر رنگ و ساعت بافت هر تخته؛ تغییرها فقط در همین آزمایشگاه می‌مانند.</p>
+  <form method="post" action="/lab/compute" data-loading data-order-id="{{ order.id }}"{% if n in [1, 2, 3] %} data-debounce-compute{% endif %}
+        hx-post="/lab/compute" hx-target="#lab-stage" hx-swap="innerHTML" hx-indicator="#lab-loading">
+    {{ hidden_base(n) }}
+    <div class="lab-form-grid">
+      {% for color in colors %}
+      <div class="form-row">
+        <label class="form-label" for="yarn-{{ color }}-{{ n }}">نخ {{ color_label(color) }} (kg هر تخته)</label>
+        <input class="input mono" id="yarn-{{ color }}-{{ n }}" name="yarn_{{ color }}"
+               type="number" min="0" step="0.1"
+               value="{{ (payload.get('yarn') or {}).get(color, 0) }}">
+      </div>
+      {% endfor %}
+      <div class="form-row">
+        <label class="form-label" for="weave-hours-{{ n }}">ساعت بافت هر تخته</label>
+        <input class="input mono" id="weave-hours-{{ n }}" name="weave_hours"
+               type="number" min="0" step="0.1" value="{{ payload.get('weave_hours_per_piece', 0) }}">
+      </div>
+    </div>
+    <div class="lab-note">
+      <strong>شفافیت:</strong>
+      نیاز نخ = تعداد × نرخ هر رنگ؛ ساعت بافت = تعداد کل × ساعت هر تخته؛ هیچ ضریب پنهانی نیست.
+    </div>
+    <div class="lab-actions">
+      <a class="btn btn-ghost btn-sm" href="/lab?order_id={{ order.id }}&step={{ n - 1 }}&role={{ current_role }}{% if mode == 'test' %}&mode=test{% endif %}">← مرحلهٔ قبل</a>
+      <button class="btn btn-ghost" type="submit">محاسبهٔ زنده</button>
+      <button class="btn btn-primary" type="submit" name="advance" value="{{ n + 1 }}">مرحلهٔ بعد: ظرفیت ←</button>
+    </div>
+  </form>
+
+  {% elif n == 3 %}
+  <p class="muted">ظرفیت ماشین اصلی و جایگزین؛ گلوگاه واقعی از مقایسهٔ آمادگی مواد و آزادشدن ماشین می‌آید.</p>
+  {% set cap = payload.get('capacity') or {} %}
+  <form method="post" action="/lab/compute" data-loading data-order-id="{{ order.id }}"{% if n in [1, 2, 3] %} data-debounce-compute{% endif %}
+        hx-post="/lab/compute" hx-target="#lab-stage" hx-swap="innerHTML" hx-indicator="#lab-loading">
+    {{ hidden_base(n) }}
+    <div class="lab-form-grid">
+      <div class="form-row">
+        <label class="form-label" for="planned-load-{{ n }}">بار برنامه‌ریزی‌شده (ساعت)</label>
+        <input class="input mono" id="planned-load-{{ n }}" name="planned_load_hours"
+               type="number" min="0" step="0.5" value="{{ cap.get('planned_load_hours', 0) }}">
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="available-{{ n }}">ساعت آزاد روزانه (ماشین اصلی)</label>
+        <input class="input mono" id="available-{{ n }}" name="available_hours_per_day"
+               type="number" min="1" step="0.5" value="{{ cap.get('available_hours_per_day', 0) }}">
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="alt-available-{{ n }}">ساعت روزانهٔ ماشین جایگزین</label>
+        <input class="input mono" id="alt-available-{{ n }}" name="alt_available"
+               type="number" min="0" step="0.5" value="{{ cap.get('alt_available', 0) }}">
+      </div>
+      <div class="form-row">
+        <span class="form-label">ماشین جایگزین</span>
+        <span class="pill pill-alt">
+          {{ cap.get('alt_machine_ref') or 'ثبت نشده' }}
+          {% if cap.get('alt_compatible') %}· سازگار{% else %}· ناسازگار{% endif %}
+        </span>
+      </div>
+    </div>
+    <div class="lab-actions">
+      <a class="btn btn-ghost btn-sm" href="/lab?order_id={{ order.id }}&step={{ n - 1 }}&role={{ current_role }}{% if mode == 'test' %}&mode=test{% endif %}">← مرحلهٔ قبل</a>
+      <button class="btn btn-ghost" type="submit">محاسبهٔ زنده</button>
+      <button class="btn btn-primary" type="submit" name="advance" value="{{ n + 1 }}">مرحلهٔ بعد: برگهٔ محاسبه ←</button>
+    </div>
+  </form>
+
+  {% elif n == 4 %}
+  {% if result %}
+  <div class="lab-grid">
+    <div class="lab-worksheet">
+      <div class="metric-grid">
+        <div class="metric">
+          <span class="metric-label">آمادگی مواد</span>
+          <span class="metric-value mono">{{ result.material_ready_min or "—" }}{% if result.material_ready_max and result.material_ready_max != result.material_ready_min %} .. {{ result.material_ready_max }}{% endif %}</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">آزادشدن ماشین</span>
+          <span class="metric-value mono">{{ result.machine_free_date }}</span>
+        </div>
+        <div class="metric metric-wide">
+          <span class="metric-label">موعد پیشنهادی</span>
+          {% if result.is_range %}
+          <span class="lab-range-pill" title="{{ result.promise_text }}">
+            <bdi>{{ result.promised_min }}</bdi><span class="sep">..</span><bdi>{{ result.promised_max }}</bdi>
+          </span>
+          {% else %}
+          <span class="metric-promise lab-exact">{{ result.promised_date or "در انتظار تأمین" }}</span>
+          {% endif %}
+          <span class="promise-note">پیشنهاد است، نه تعهد؛ تا تأیید انسان نهایی نمی‌شود.</span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="table table-stack">
+          <thead>
+            <tr><th>رنگ</th><th>تعداد</th><th>نیاز (kg)</th><th>آزاد</th><th>ورودی رسیده</th><th>کسری</th><th>تأمین</th></tr>
+          </thead>
+          <tbody>
+            {% for row in result.colors %}
+            <tr>
+              <td data-label="رنگ">{{ color_label(row.color) }}</td>
+              <td class="num" data-label="تعداد">{{ row.qty }}</td>
+              <td class="num" data-label="نیاز (kg)">{{ fmt_num(row.required_kg) }}</td>
+              <td class="num" data-label="آزاد">{{ fmt_num(row.free_kg) }}</td>
+              <td class="num" data-label="ورودی رسیده">{{ fmt_num(row.inbound_arrived_kg) }}</td>
+              <td class="num {{ 'text-err' if row.shortage_kg > 0 else '' }}" data-label="کسری">{{ fmt_num(row.shortage_kg) }}</td>
+              <td class="num" data-label="تأمین">
+                {% if row.supply_eta_min and row.supply_eta_max and row.supply_eta_min != row.supply_eta_max %}
+                {{ row.supply_eta_min }} .. {{ row.supply_eta_max }}
+                {% else %}
+                {{ row.supply_eta or "—" }}
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div>
+      <ul class="reason-list">
+        {% for reason in result.reasons %}
+        <li>{{ reason }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% else %}
+  <div class="empty empty-sm">
+    <p class="empty-title">محاسبه ممکن نیست</p>
+    <p class="empty-text">نیاز تولید یا ظرفیت ماشین کامل نیست؛ مراحل ۱ تا ۳ را تکمیل کنید.</p>
+  </div>
+  {% endif %}
+  <div class="lab-actions">
+    <a class="btn btn-ghost btn-sm" href="/lab?order_id={{ order.id }}&step={{ n - 1 }}&role={{ current_role }}{% if mode == 'test' %}&mode=test{% endif %}">← مرحلهٔ قبل</a>
+    <form method="post" action="/lab/compute" data-loading
+          hx-post="/lab/compute" hx-target="#lab-stage" hx-swap="innerHTML" hx-indicator="#lab-loading">
+      {{ hidden_base(n) }}
+      <button class="btn btn-ghost" type="submit">محاسبهٔ زنده</button>
+    </form>
+    <span class="spacer"></span>
+    <a class="btn btn-primary" href="/lab?order_id={{ order.id }}&step={{ n + 1 }}&role={{ current_role }}{% if mode == 'test' %}&mode=test{% endif %}">مرحلهٔ بعد: سناریوها ←</a>
+  </div>
+
+  {% elif n == 5 %}
+  <form method="post" action="/lab/compute" data-loading data-order-id="{{ order.id }}"{% if n in [1, 2, 3] %} data-debounce-compute{% endif %}
+        hx-post="/lab/compute" hx-target="#lab-stage" hx-swap="innerHTML" hx-indicator="#lab-loading">
+    {{ hidden_base(n) }}
+    {% if scenarios %}
+    <div class="scenario-grid">
+      {% for scenario in scenarios %}
+      <label class="scenario {{ 'is-disabled' if not scenario.allowed else '' }}">
+        <span class="scenario-head">
+          <span class="scenario-title">{{ scenario.title }}</span>
+          {% if scenario.allowed %}
+          <span class="scenario-pick">
+            <input type="radio" name="scenario" value="{{ scenario.scenario_type }}"
+                   {% if scenario_choice == scenario.scenario_type %}checked{% endif %}>
+            <span>انتخاب</span>
+          </span>
+          {% else %}
+          <span class="pill pill-err">غیرمجاز</span>
+          {% endif %}
+        </span>
+        {% if scenario.allowed %}
+        <span class="scenario-date">{{ scenario.suggested_date or "نامشخص" }}</span>
+        <span class="scenario-text">{{ scenario.explanation }}</span>
+        {% else %}
+        <span class="scenario-text muted">{{ scenario.reason }}</span>
+        {% endif %}
+        <span class="scenario-bottleneck">گلوگاه: <strong>{{ bottleneck_label(scenario.bottleneck) }}</strong></span>
+        {% if scenario.assumptions %}
+        <details>
+          <summary>فرضیات</summary>
+          <ul class="plain-list">
+            {% for assumption in scenario.assumptions %}<li>{{ assumption }}</li>{% endfor %}
+          </ul>
+        </details>
+        {% endif %}
+      </label>
+      {% endfor %}
+    </div>
+    <p class="form-hint">تاریخ سناریو سقف بازه است؛ بازهٔ کامل در برگهٔ محاسبه دیده می‌شود.</p>
+    {% else %}
+    <div class="empty empty-sm">سناریویی قابل محاسبه نیست؛ ابتدا دادهٔ مراحل قبل را کامل کنید.</div>
+    {% endif %}
+    <div class="lab-actions">
+      <a class="btn btn-ghost btn-sm" href="/lab?order_id={{ order.id }}&step={{ n - 1 }}&role={{ current_role }}{% if mode == 'test' %}&mode=test{% endif %}">← مرحلهٔ قبل</a>
+      <button class="btn btn-ghost" type="submit">ذخیرهٔ انتخاب</button>
+      <button class="btn btn-primary" type="submit" name="advance" value="{{ n + 1 }}">مرحلهٔ بعد: تأیید و ارجاع ←</button>
+    </div>
+  </form>
+
+  {% elif n == 6 %}
+  <div class="lab-grid">
+    <section class="lab-role-card is-industrial" aria-labelledby="lab-confirm-title">
+      <h3 class="card-title" id="lab-confirm-title">صنعتی — تأیید موعد</h3>
+      {% if result %}
+      <p class="muted">
+        سناریوی انتخابی: <strong>{{ scenario_choice }}</strong> ·
+        موعد:
+        {% if result.is_range %}
+        <span class="lab-range-pill" title="{{ result.promise_text }}"><bdi>{{ result.promised_min }}</bdi><span class="sep">..</span><bdi>{{ result.promised_max }}</bdi></span>
+        {% else %}
+        <span class="lab-exact">{{ result.promised_date }}</span>
+        {% endif %}
+      </p>
+      {% else %}
+      <p class="muted">تا کامل‌شدن داده، موعدی برای تأیید وجود ندارد.</p>
+      {% endif %}
+
+      {% if order.status == 'approved' %}
+      <div class="approved-banner">
+        <span class="dot dot-ok" aria-hidden="true"></span>
+        <span>تأییدشده: <bdi class="mono">{{ order.current_promised_date }}</bdi></span>
+        <a class="btn btn-ghost btn-sm" href="/orders/{{ order.id }}?role={{ current_role }}">جزئیات</a>
+      </div>
+      {% elif can_approve %}
+      <form class="stack-form" method="post" action="/lab/approve" data-loading>
+        <input type="hidden" name="order_id" value="{{ order.id }}">
+        <input type="hidden" name="role" value="{{ current_role }}">
+        <input type="hidden" name="scenario_type" value="{{ scenario_choice }}">
+        {% if mode == 'test' %}<input type="hidden" name="mode" value="test">{% endif %}
+        <div class="form-row">
+          <label class="form-label" for="lab-approve-note">یادداشت تأیید (اختیاری)</label>
+          <input class="input" id="lab-approve-note" name="note" maxlength="200">
+        </div>
+        <button class="btn btn-primary" type="submit" {% if not result %}disabled{% endif %}>تأیید موعد (ثبت در Audit)</button>
+      </form>
+      {% else %}
+      <p class="muted">فقط نقش صنعتی یا مدیر می‌تواند موعد را تأیید کند.</p>
+      {% endif %}
+
+      <hr class="lab-sep">
+      <h3 class="card-title">ارسال به بازرگانی</h3>
+      {% if can_route %}
+      {% if order.status == 'approved' %}
+      <p class="muted">موعد تأیید شده است؛ برای تغییر، ابتدا تأیید را از جزئیات سفارش بازگردانید.</p>
+      {% elif has_shortage or blocked %}
+      <form class="stack-form" method="post" action="/lab/route" data-loading>
+        <input type="hidden" name="order_id" value="{{ order.id }}">
+        <input type="hidden" name="role" value="{{ current_role }}">
+        {% if mode == 'test' %}<input type="hidden" name="mode" value="test">{% endif %}
+        <div class="form-row">
+          <label class="form-label" for="lab-route-reason">علت ارجاع</label>
+          <textarea class="textarea" id="lab-route-reason" name="reason" required
+                    placeholder="مثلاً: کسری نخ سرمه‌ای برای بافت کامل"></textarea>
+        </div>
+        <div class="form-row">
+          <label class="form-label" for="lab-route-qty">مقدار درخواستی (kg، اختیاری)</label>
+          <input class="input mono" id="lab-route-qty" name="qty" type="number" min="0" step="0.1">
+        </div>
+        <button class="btn btn-ghost" type="submit">ارسال به بازرگانی</button>
+      </form>
+      {% else %}
+      <p class="muted">کسری یا تعارض فعالی نیست؛ ارجاع لازم نیست.</p>
+      {% endif %}
+      {% else %}
+      <p class="muted">فقط نقش صنعتی یا مدیر می‌تواند سفارش را ارجاع دهد.</p>
+      {% endif %}
+    </section>
+
+    <section class="lab-role-card" aria-labelledby="lab-supply-title">
+      <h3 class="card-title" id="lab-supply-title">بازرگانی — چه چیزی لازم است</h3>
+      {% if shortages %}
+      <div class="lab-worksheet">
+        {% for row in shortages %}
+        <div class="lab-need">
+          <span>{{ color_label(row.color) }} · کسری <strong class="mono">{{ fmt_num(row.shortage_kg) }} kg</strong></span>
+          <span class="muted mono">نیاز {{ fmt_num(row.required_kg) }} / آزاد {{ fmt_num(row.free_kg) }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% elif blocked %}
+      <p class="muted">موعد مسدود است؛ ابتدا موجودی یا فرمول نخ را اصلاح کنید.</p>
+      {% else %}
+      <p class="muted">کسری مواد ندارد؛ ثبت تأمین لازم نیست.</p>
+      {% endif %}
+
+      {% if can_supply and shortages and order.status != 'approved' %}
+      <form class="stack-form" method="post" action="/lab/supply" data-loading>
+        <input type="hidden" name="order_id" value="{{ order.id }}">
+        <input type="hidden" name="role" value="{{ current_role }}">
+        {% if mode == 'test' %}<input type="hidden" name="mode" value="test">{% endif %}
+        <div class="seg-choice" aria-label="نوع اعلام تأمین">
+          <label>
+            <input type="radio" name="kind" value="range" {% if supply_kind != 'exact' %}checked{% endif %}>
+            <span>حدودی (بازه)</span>
+          </label>
+          <label>
+            <input type="radio" name="kind" value="exact" {% if supply_kind == 'exact' %}checked{% endif %}>
+            <span>دقیق (تک‌تاریخ)</span>
+          </label>
+        </div>
+        <div class="form-grid">
+          <div class="form-row">
+            <label class="form-label" for="lead-min">کف بازه (روز)</label>
+            <input class="input mono" id="lead-min" name="lead_min" type="number" min="0" max="365" value="{{ supply_min }}">
+          </div>
+          <div class="form-row">
+            <label class="form-label" for="lead-max">سقف بازه (روز)</label>
+            <input class="input mono" id="lead-max" name="lead_max" type="number" min="0" max="365" value="{{ supply_max }}">
+          </div>
+        </div>
+        <div class="preset-row">
+          <button class="btn btn-ghost btn-sm" type="button" data-preset-min="3" data-preset-max="7">۳ تا ۷ روز</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-preset-min="7" data-preset-max="14">۷ تا ۱۴ روز</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-preset-min="14" data-preset-max="21">۱۴ تا ۲۱ روز</button>
+        </div>
+        <div class="form-grid">
+          <div class="form-row">
+            <label class="form-label" for="lead-days">Lead دقیق (روز)</label>
+            <input class="input mono" id="lead-days" name="lead_days" type="number" min="0" max="365" value="{{ supply_lead }}">
+          </div>
+          <div class="form-row">
+            <label class="form-label" for="supply-eta">تاریخ دقیق (اختیاری)</label>
+            <input class="input mono" id="supply-eta" name="eta" value="{{ supply_eta }}"
+                   placeholder="1405-09-25" pattern="\d{4}-\d{2}-\d{2}">
+          </div>
+        </div>
+        <p class="form-hint">حالت «حدودی» بازه را ذخیره می‌کند؛ حالت «دقیق» یک تاریخ. موعد از بدترین حالت بازه محاسبه می‌شود.</p>
+        <button class="btn btn-primary" type="submit">ثبت تأمین و محاسبهٔ مجدد</button>
+      </form>
+      {% elif order.status == 'approved' %}
+      <p class="muted">موعد تأیید شده است؛ برای تغییر تأمین، ابتدا تأیید را بازگردانید.</p>
+      {% elif shortages %}
+      <p class="muted">فقط نقش بازرگانی یا مدیر می‌تواند زمان تأمین ثبت کند.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="lab-actions">
+    <a class="btn btn-ghost btn-sm" href="/lab?order_id={{ order.id }}&step={{ n - 1 }}&role={{ current_role }}{% if mode == 'test' %}&mode=test{% endif %}">← مرحلهٔ قبل</a>
+    <span class="spacer"></span>
+    <a class="btn btn-ghost btn-sm" href="/orders/{{ order.id }}?role={{ current_role }}">جزئیات سفارش</a>
+    <a class="btn btn-ghost btn-sm" href="{{ audit_url }}">مشاهدهٔ Audit</a>
+  </div>
+  {% endif %}
+</section>
+{% endfor %}

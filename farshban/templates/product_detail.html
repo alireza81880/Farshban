@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="crumbs">
+      <a href="/products?role={{ current_role }}">کاتالوگ محصولات</a>
+      <span aria-hidden="true">/</span>
+      <span>{{ product.name }}</span>
+    </p>
+    <h1 class="page-title">{{ product.name }}</h1>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost" href="/products?role={{ current_role }}">بازگشت به کاتالوگ</a>
+    <span class="badge-demo">نمونه نمایشی</span>
+  </div>
+</header>
+
+<article class="product-detail card">
+  <div class="product-detail-media">
+    <img src="{{ product_image_url(product.image) }}" alt="{{ product.name }}"
+         width="600" height="400">
+    <div class="product-badges product-badges-static">
+      {% if product.badge_sale %}<span class="badge badge-sale">فروش ویژه</span>{% endif %}
+      {% if product.badge_new %}<span class="badge badge-new">جدید</span>{% endif %}
+    </div>
+  </div>
+
+  <div class="product-detail-body">
+    <div class="product-detail-top">
+      <span class="product-code mono" aria-label="کد محصول">{{ product.code }}</span>
+      <span class="pill pill-idle">{{ product.weave }}</span>
+    </div>
+
+    <h2 class="product-detail-title">{{ product.name }}</h2>
+
+    <div class="product-color-head">
+      <span class="form-label">رنگ:</span>
+      <strong>{{ selected_color.label if selected_color else "—" }}</strong>
+    </div>
+    <div class="swatch-row" role="group" aria-label="انتخاب رنگ محصول">
+      {% for color in product.colors %}
+      <a class="swatch {{ 'is-selected' if color.key == selected_color_key else '' }}"
+         style="--swatch: {{ color.hex }}"
+         href="/products/{{ product.id }}?color={{ color.key }}&role={{ current_role }}"
+         title="{{ color.label }}"
+         aria-label="{{ color.label }}"
+         aria-pressed="{{ 'true' if color.key == selected_color_key else 'false' }}">
+        {% if color.key == selected_color_key %}
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+        {% endif %}
+      </a>
+      {% endfor %}
+    </div>
+
+    <dl class="product-specs">
+      <div><dt>نوع بافت</dt><dd>{{ product.weave }}</dd></div>
+      <div><dt>شکل هندسی</dt><dd>{{ product.shape }}</dd></div>
+      <div><dt>تعداد رنگ</dt><dd class="mono">{{ product.color_count }}</dd></div>
+      <div><dt>تراکم</dt><dd class="mono">{{ product.density }}</dd></div>
+      <div class="spec-wide">
+        <dt>سایزهای موجود</dt>
+        <dd>
+          {% for size in product.sizes %}
+          <span class="chip">{{ size }}</span>
+          {% endfor %}
+        </dd>
+      </div>
+    </dl>
+
+    <div class="form-actions">
+      <a class="btn btn-primary"
+         href="/orders/new?product={{ product.id }}{% if selected_color_key %}&color={{ selected_color_key }}{% endif %}&role={{ current_role }}">
+        ثبت سفارش این محصول
+      </a>
+      <a class="btn btn-ghost" href="/products?role={{ current_role }}">مشاهدهٔ محصولات دیگر</a>
+    </div>
+  </div>
+</article>
+{% endblock %}

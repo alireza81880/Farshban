@@ -1,0 +1,48 @@
+<div id="sync-panel" class="sync-panel">
+  <section class="card sync-card" aria-labelledby="sync-title">
+    <div class="card-head">
+      <h2 class="card-title" id="sync-title">همگام‌سازی منابع</h2>
+      <span class="badge-demo">نمونه نمایشی</span>
+    </div>
+
+    {% if sync_error %}
+    <div class="error" role="alert">
+      <span class="dot dot-err" aria-hidden="true"></span>
+      <span>{{ sync_error }}</span>
+    </div>
+    {% endif %}
+
+    {% if sync_sources %}
+    <ul class="source-list">
+      {% for source in sync_sources %}
+      <li class="source-row">
+        <span class="dot dot-{{ source.tone }}" aria-hidden="true"></span>
+        <div class="source-body">
+          <div class="source-name"><bdi class="mono">{{ source.system }}</bdi></div>
+          <div class="source-meta">
+            آخرین همگام‌سازی: <bdi class="mono">{{ source.time }}</bdi> ·
+            {{ source.records }} رکورد
+          </div>
+        </div>
+        <span class="pill pill-{{ source.tone }}">{{ source.status }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty empty-sm">هنوز منبعی همگام نشده است.</div>
+    {% endif %}
+
+    <form class="sync-actions" hx-post="/sync/refresh" hx-target="#sync-panel"
+          hx-swap="outerHTML" hx-indicator="#sync-spinner">
+      <button class="btn btn-ghost btn-sm" type="submit">↻ به‌روزرسانی از منبع دمو</button>
+      <span id="sync-spinner" class="loading-inline htmx-indicator">
+        <span class="spinner" aria-hidden="true"></span>
+        در حال همگام‌سازی…
+      </span>
+    </form>
+
+    {% if sync_toast %}
+    <div class="toast toast-ok" role="status">{{ sync_toast }}</div>
+    {% endif %}
+  </section>
+</div>

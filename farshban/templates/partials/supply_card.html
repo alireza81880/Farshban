@@ -1,0 +1,60 @@
+{% macro supply_card() %}
+<section class="card" aria-labelledby="supply-title">
+  <div class="card-head">
+    <h2 class="card-title" id="supply-title">ثبت زمان تأمین</h2>
+    <span class="pill pill-alt">بازرگانی</span>
+  </div>
+  {% if can_supply and has_shortage and order.status != 'approved' %}
+  <form class="stack-form" method="post" action="/orders/{{ order.id }}/supply" data-loading>
+    <input type="hidden" name="role" value="{{ current_role }}">
+    <fieldset class="kind-choice">
+      <legend class="form-label">نوع زمان تأمین</legend>
+      <label class="radio-row">
+        <input type="radio" name="kind" value="exact" checked>
+        <span>دقیق (روز یا تاریخ)</span>
+      </label>
+      <label class="radio-row">
+        <input type="radio" name="kind" value="range">
+        <span>حدودی (بازهٔ روز)</span>
+      </label>
+    </fieldset>
+    <div class="form-grid">
+      <div class="form-row">
+        <label class="form-label" for="lead-days">Lead time دقیق (روز)</label>
+        <input class="input mono" id="lead-days" name="lead_days" type="number"
+               min="0" max="365" value="7">
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="eta">تاریخ رسیدن (اختیاری)</label>
+        <input class="input mono" id="eta" name="eta" placeholder="1405-09-25"
+               pattern="\d{4}-\d{2}-\d{2}">
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="lead-min">حداقل بازه (روز)</label>
+        <input class="input mono" id="lead-min" name="lead_min" type="number"
+               min="0" max="365" placeholder="مثلاً 5">
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="lead-max">حداکثر بازه (روز)</label>
+        <input class="input mono" id="lead-max" name="lead_max" type="number"
+               min="0" max="365" placeholder="مثلاً 12">
+      </div>
+    </div>
+    <p class="form-hint">
+      برای همهٔ رنگ‌های دارای کسری ثبت می‌شود و موعد دوباره محاسبه می‌شود؛
+      با بازه، موعد به‌صورت بازه‌ای نمایش داده می‌شود.
+    </p>
+    <button class="btn btn-primary sticky-action" type="submit">ثبت و محاسبهٔ مجدد</button>
+  </form>
+  {% elif not has_shortage %}
+  <p class="muted">کسری مواد ندارد؛ ثبت تأمین لازم نیست.</p>
+  {% elif order.status == 'approved' %}
+  <p class="muted">موعد تأیید شده است؛ برای تغییر، ابتدا تأیید را بازگردانید.</p>
+  {% else %}
+  <div class="locked-action" title="فقط نقش بازرگانی یا مدیر می‌تواند زمان تأمین ثبت کند">
+    <button class="btn btn-primary" type="button" disabled>ثبت و محاسبهٔ مجدد</button>
+    <p class="muted">فقط نقش بازرگانی یا مدیر می‌تواند زمان تأمین ثبت کند.</p>
+  </div>
+  {% endif %}
+</section>
+{% endmacro %}

@@ -1,0 +1,5 @@
+{
+  "sermei": {"on_hand": 120, "reserved": 30, "blocked": 0, "inbound": 100, "expected_arrival": "1405-09-25"},
+  "cream": {"on_hand": 200, "reserved": 0, "blocked": 0, "inbound": 0, "expected_arrival": null},
+  "source": "warehouse-demo"
+}

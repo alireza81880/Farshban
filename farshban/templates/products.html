@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}محصولات{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1 class="page-title">کاتالوگ محصولات</h1>
+    <p class="page-subtitle">
+      محصول را ببین، رنگ و سایز را انتخاب کن و سفارش را ثبت کن.
+    </p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-primary" href="/orders/new?role={{ current_role }}">＋ سفارش جدید</a>
+    <span class="badge-demo">نمونه نمایشی</span>
+  </div>
+</header>
+
+{% if products %}
+<section class="product-grid" aria-label="محصولات کاتالوگ">
+  {% for product in products %}
+  <a class="product-card card spot" href="/products/{{ product.id }}?role={{ current_role }}">
+    <span class="product-media">
+      <img src="{{ product_image_url(product.image) }}" alt="{{ product.name }}"
+           width="300" height="200" loading="lazy">
+      {% if product.badge_sale or product.badge_new %}
+      <span class="product-badges">
+        {% if product.badge_sale %}<span class="badge badge-sale">فروش ویژه</span>{% endif %}
+        {% if product.badge_new %}<span class="badge badge-new">جدید</span>{% endif %}
+      </span>
+      {% endif %}
+    </span>
+    <span class="product-body">
+      <span class="product-name">{{ product.name }}</span>
+      <span class="product-meta">
+        <bdi class="mono">{{ product.code }}</bdi>
+        <span class="muted">{{ product.weave }} · {{ product.shape }}</span>
+      </span>
+      <span class="product-swatches" aria-hidden="true">
+        {% for color in product.colors %}
+        <span class="swatch swatch-sm" style="--swatch: {{ color.hex }}"></span>
+        {% endfor %}
+      </span>
+    </span>
+  </a>
+  {% endfor %}
+</section>
+{% else %}
+<div class="empty card">
+  <img class="empty-logo" src="{{ url_for('static', path='img/logo.png') }}" alt=""
+       width="103" height="56" aria-hidden="true">
+  <h3 class="empty-title">کاتالوگی بارگذاری نشده است</h3>
+  <p class="empty-text">در حالت دمو، محصولات از منبع نمونه خوانده می‌شوند.</p>
+  <div class="empty-actions">
+    <a class="btn btn-ghost" href="/?role={{ current_role }}#sync-panel">سراغ همگام‌سازی</a>
+    <span class="badge-demo">نمونه نمایشی</span>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
